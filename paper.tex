@@ -1,0 +1,351 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,hmargin=0.9in,vmargin=0.65in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,microtype}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}{Lemma}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Pro}{\mathbb P}
+\newcommand{\LL}{\Lambda}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\title{The worst imbalance in random carpooling}
+\author{Sri Nesan}
+\date{26 December 2026}
+\hypersetup{pdfauthor={Sri Nesan},pdftitle={The worst imbalance in random carpooling}}
+\begin{document}
+\vspace*{-4.5em}
+{\let\newpage\relax\maketitle}
+\vspace{-1.5em}
+\begin{abstract}
+In each of $T$ rounds two of $n$ people share a ride. The pair is drawn uniformly and independently of the past, and one of the two must drive.
+The choice is made at once and is final. A person's balance is the number of times they drove minus the number of times they rode along.
+We show that the simplest rule, letting the person with the lower balance drive, keeps every balance at every time within
+a constant multiple of $\log\log n+(\log T/\log n)^{1/3}$, and that no online rule is better by more than a constant factor, not even a randomized
+one that knows $T$. This holds with high probability and in expectation for $n\le T\le\exp(n^{3-\varepsilon})$ with fixed $0<\varepsilon\le1$. For large $n$ the constants
+$12800/\varepsilon+9$ and $1/128$ suffice.
+It answers a question of Wengiel, who obtained the same order for $n\le T\le e^{cn}$ when the two balances move in the same direction or with random signs.
+The key estimate controls the exponential moment of the change in a potential built from all pairwise differences of balances.
+The proof assistant Lean has checked the complete theorem, both bounds and the probabilities included.
+\end{abstract}
+
+\section{The question and the answer}
+
+Let $n\ge3$. Balances are integers $x_1,\dots,x_n$, all zero at the start. In each round $t=1,\dots,T$ an unordered pair $\{i,j\}$ of different people is drawn, uniformly and
+independently of the past. An \emph{online rule} decides at once which of the two gets the duty. The balance of that person rises by one, the balance of the other falls by one.
+The rule may use private random bits and may know $n$ and $T$, but not the future pairs. In the language of graphs, it orients random edges of the complete graph, and the balance is indegree minus outdegree. Let
+\[
+ D_T=\max_{0\le t\le T}\ \max_{1\le i\le n}|x_i(t)|
+\]
+be the worst imbalance up to time $T$. \emph{Greedy} gives the duty to the person with the lower balance. Ties are broken in any way that does not depend on future pairs. Greedy needs no knowledge of $T$.
+All logarithms are natural unless a base is shown. Put
+\[
+ \LL(n,T)=\log\log n+\Bigl(\frac{\log T}{\log n}\Bigr)^{1/3}.
+\]
+
+\begin{theorem}\label{main}
+Let $0<\varepsilon\le1$.
+\begin{enumerate}
+\setlength{\itemsep}{1pt}
+\item[(a)] There is a number $N_\varepsilon$ such that the following holds for all $n\ge N_\varepsilon$ and all integers $T$ with $n\le T\le\exp(n^{3-\varepsilon})$. Greedy has
+\[
+ D_T\le\Bigl(\frac{12800}\varepsilon+9\Bigr)\LL(n,T)\ \text{ with probability at least }1-\frac1{n^2},\qquad
+ \E D_T\le\Bigl(\frac{12800}\varepsilon+9\Bigr)\LL(n,T).
+\]
+Every online rule has
+\[
+ D_T\ge\frac{\LL(n,T)}{128}\ \text{ with probability at least }1-\frac1n,\qquad \E D_T\ge\frac{\LL(n,T)}{128}.
+\]
+\item[(b)] All these bounds hold for every $n\ge3$ and all integers $T$ with $n\le T\le\exp(n^{3-\varepsilon})$ if the two factors $12800/\varepsilon+9$ and $1/128$ are replaced by two positive constants that depend only on $\varepsilon$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Wengiel's question.} Wengiel \cite[p.~75]{wengiel} poses the following question.
+\begin{quote}
+\textbf{Question 4} (Random edge orientations). For arrivals $e_i-e_j$ with a uniformly random pair $\{i,j\}$, is the optimal prefix discrepancy of order
+$\log\log n+(\log T/\log n)^{1/3}$ for $n\le T\le e^{cn}$?
+\end{quote}
+Here $c>0$ is fixed, and the optimal prefix discrepancy is the infimum of $\E D_T$ over all online rules \cite[(7), p.~18]{wengiel}.
+
+\begin{corollary}\label{answer}
+Yes. Fix $c_0>0$. For all $n\ge3$ and all integers $T$ with $n\le T\le e^{c_0n}$ the optimal prefix discrepancy lies between two positive multiples of $\LL(n,T)$ that depend only on $c_0$.
+From some $n$ on, depending on $c_0$, it lies between $\LL(n,T)/128$ and $12809\,\LL(n,T)$, and greedy stays below the upper value in expectation and with probability at least $1-n^{-2}$.
+\end{corollary}
+\begin{proof}
+If $n\ge c_0$, then $e^{c_0n}\le\exp(n^2)$, and Theorem~\ref{main} with $\varepsilon=1$ applies. For the finitely many $n<c_0$ we have $1\le\LL(n,T)\le\log\log c_0+(c_0^2)^{1/3}$, since $\log T\le c_0n$ and $\log n\ge1$, and
+$D_T\ge1$ for every rule by the first draw, while $D_T\le n-1$ for greedy by Lemma~\ref{records}.
+\end{proof}
+
+\paragraph{Formal proof.} Theorem~\ref{main} and Corollary~\ref{answer} are proved completely in Lean~4, as stated here. The definitions and the statements are in one file, \texttt{lean/Statement.lean}, which uses only the library Mathlib.
+A randomized rule is there a deterministic rule picked by a random point of any probability space, independently of the pairs, and expectations over the pairs are exact finite averages. Lean's proof uses Lemma~\ref{drift} below and then takes a different route.
+It replaces the conditional estimates of Sections~\ref{levels} and~\ref{energysec} by sums of exponentials, bounds the sums over all sets of $k$ balances directly in place of Lemma~\ref{records}, and proves the lower bound by exponential moments. The proof in this paper does not depend on it.
+It gives the smaller factor $1600/\varepsilon+2$ and the larger factor $1/7$ for large $n$. Neither proof computes $N_\varepsilon$.
+
+\paragraph{What was known.} Three kinds of results come close.
+
+\emph{Short horizons.} For greedy on the complete graph, Ajtai et al.\ \cite{ajtai} found an expected imbalance of order $\log\log n$ at a typical time.
+Bansal, Prabhu, Singla and Sundaram \cite[Theorem~1.2]{bansal} prove a bound for random edges of regular graphs. For the complete graph and $T=O(n)$ it gives $D_T=O(\log\log n)$ with high probability. They also note that the term $\log\log n$ is known to be necessary there.
+
+\emph{Related random inputs.} Wengiel \cite[Theorem~1 and Corollary~1]{wengiel} proves the order $\LL(n,T)$ for $n\le T\le e^{cn}$ when the arrivals are $e_i+e_j$ or $\pm e_i\pm e_j$ with random signs. The upper bound there is attained by greedy.
+For our arrivals $e_i-e_j$ the paper has the lower bound $\Omega((\log T/\log n)^{1/3})$ \cite[Remark~4, p.~36]{wengiel}. It explains that its proof of the upper bound does not carry over, because a correction term changes its sign \cite[p.~75]{wengiel}.
+
+\emph{Arbitrary inputs.} For every $n\ge2$, Lei \cite[Theorem~1.2]{lei} gives a randomized online rule independent of $T$ such that, for every sequence of $T\ge1$ pairs fixed in advance and every integer $d\ge300$,
+\[
+ \Pro(D_T\ge d)\le12T\exp\bigl(-(d/40)^3\bigr).
+\]
+The probability is over the rule's random bits. Conditioning on the pairs and averaging gives the same bound for random pairs drawn independently of those bits.
+
+\paragraph{Comparison with Lei.} Lei covers arbitrary fixed inputs and unrestricted horizons. For independent uniform pairs in our range of $T$, Theorem~\ref{main} gives a sharper guarantee and a matching lower bound. Indeed, at failure probability $n^{-2}$, Lei's displayed estimate gives a threshold of order $(\log T)^{1/3}$ when $T\ge n$.
+The ratio $(\log T)^{1/3}/\LL(n,T)$ has order $(\log n)^{1/3}/\log\log n$ for $T=n$ and order $(\log n)^{1/3}$ once $\log T\ge\log n\,(\log\log n)^3$. Thus Lei's bound alone leaves Question~4 open.
+
+Greedy is deterministic with a fixed tie rule. Lei's selection is nonconstructive, and Lei leaves its polynomial-time implementation open \cite[p.~5]{lei}. On arbitrary inputs every deterministic rule faces some fixed sequence forcing imbalance $\Omega(\min\{T^{1/3},n\})$ \cite{ajtai,bansal}. Both upper bounds use the observation of Bansal et al.\ that a high balance requires many large balances at an earlier time.
+
+\paragraph{Proof ingredients.} The estimate for pairwise differences in Lemma~\ref{drift} leads to the upper bound beyond linear horizons. The slopes in \eqref{slopes} are adapted from Wengiel's Lemma~14, the levels in Section~\ref{levels} from Lemmas~4 and~5 there, and the excursion and energy arguments from Lemmas~6, 11 and~12 there. Inequality \eqref{mk} is the unit-step case of the spreadness lemma of Bansal et al.\ \cite[Lemma~3.3]{bansal}. The lower bound uses the isolation argument of Altschuler and Tikhomirov as described in \cite[Section~3.3]{wengiel}, and the forcing argument of \cite{ajtai,bansal,wengiel}.
+
+\paragraph{The idea.} Wengiel controls the distances $|x_i|$ from zero. Greedy does not see them. It compares only two balances with each other and would act in the same way if all balances were shifted by the same amount.
+So we measure the state by all differences $|x_i-x_j|$. When $i$ and $j$ are drawn, a third person $k$ may see both approach, or one approach and the other one leave, and the resulting change of cost can have either sign.
+For sufficiently small initial slope, the three exponential increments in \eqref{triple} have negative sum once the triple is spread out enough. Since the balances add up to zero, small differences then imply small balances.
+
+\paragraph{What is not answered.} The constants are too large, and $N_\varepsilon$ is not explicit, so the theorem gives no useful numerical estimate for small groups. We do not treat random edges of graphs other than the complete one.
+Some upper limit on $T$ is needed, since greedy always has $D_T\le n-1$, while $\LL(n,T)$ exceeds every multiple of $n$ when $\log T$ is a large enough multiple of $n^3\log n$. The proof does not give a matching bound throughout the range up to $\exp(n^3\log n)$.
+
+\section{Excursions}
+
+The following variant of Wengiel's Lemma~6 \cite[p.~28]{wengiel} is used three times.
+
+\begin{lemma}\label{excursion}
+Let $F_0,F_1,\dots$ be a real process adapted to a filtration, $\sigma$ a stopping time, $a,\lambda\ge0$ and $F_0\le B<H$. Suppose that for every $t<\sigma$
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item if $F_t\le B$, then $F_{t+1}\le B+a$, and
+\item if $B<F_t<H$, then the conditional mean of $e^{\lambda(F_{t+1}-F_t)}$, given the past, is at most $1$.
+\end{itemize}
+Then $\Pro(\exists t\le\min(T,\sigma)\colon F_t\ge H)\le T\,e^{\lambda(B+a-H)}$ for every integer $T\ge1$.
+\end{lemma}
+\begin{proof}
+Let $t'$ be the first time with $F_{t'}\ge H$, and suppose $t'\le\min(T,\sigma)$. There is a last $s<t'$ with $F_s\le B$. For each of the $T$ possible values of $s$ consider the event that $s<\sigma$ and $F_s\le B<F_{s+1}$. Conditionally on the history through $s+1$ on this event,
+$F_{s+1}\le B+a$. Follow the process from time $s+1$ until it is $\le B$ or $\ge H$, or until time $\sigma$ or $T$. Up to then $e^{\lambda F}$ is a nonnegative supermartingale, so $F$ ends at a value
+$\ge H$ with conditional probability at most $e^{\lambda(B+a-H)}$. Add these bounds over $s$.
+\end{proof}
+
+\section{All differences at once}\label{differences}
+
+Fix $0<\eta\le\frac18$. Define slopes $d_s$ and costs $f(s)$ for integers $s\ge0$ by
+\begin{equation}\label{slopes}
+ d_0=0,\quad d_1=\eta,\quad d_{s+1}=d_s+\tfrac1{64}\min(d_s,1)\ \ (s\ge1),\qquad f(s)=d_1+\dots+d_s .
+\end{equation}
+The slopes grow geometrically until they reach one and linearly afterwards. For a balance vector $x$ let
+\[
+ \Psi(x)=\frac1n\sum_{i<j}f(|x_i-x_j|),\qquad m_s=\min(d_s,1).
+\]
+
+\begin{lemma}\label{drift}
+Let $n\ge6$ and let $x'$ arise from $x\in\mathbb Z^n$ by one step of greedy with a uniformly random pair. Then
+\begin{equation}\label{one}
+ \E\bigl[e^{\Psi(x')-\Psi(x)}\bigr]-1\le6\eta-\frac1{24n^2}\sum_{i<j}m_{|x_i-x_j|} .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Write $[t]=e^t-1$ for short. Convexity on $[0,1]$ and monotonicity beyond one give
+\begin{equation}\label{exp}
+ [t]\le2t\quad(0\le t\le1),\qquad [-t]\le-\tfrac12\min(t,1)\quad(t\ge0).
+\end{equation}
+Let the pair $\{i,j\}$ be drawn. Let $w$ be the change of $f(|x_i-x_j|)$, and for $k\ne i,j$ let $v_k$ be the change of $f(|x_i-x_k|)+f(|x_j-x_k|)$. No other term of $\Psi$ changes. By convexity of the exponential function,
+\begin{equation}\label{jensen}
+ [\Psi(x')-\Psi(x)]=\Bigl[\frac1n\Bigl(2\cdot\frac w2+\sum_{k\ne i,j}v_k\Bigr)\Bigr]\le\frac1n\Bigl(2\,[w/2]+\sum_{k\ne i,j}[v_k]\Bigr).
+\end{equation}
+
+\emph{The pair itself.} A distance $s\ge1$ becomes $|s-2|\le s$, so $w\le0$. A distance $0$ becomes $2$, so $w=f(2)\le3\eta$. In both cases $2[w/2]\le6\eta$.
+
+\emph{Triples.} Take three different people, and let $s$ be the difference between the largest and the smallest of their balances. Each of the three can be the third person $k$ while the other two are drawn. We claim that the three values of $[v_k]$ satisfy
+\begin{equation}\label{triple}
+ \sum[v_k]\le12\eta-\tfrac18m_s .
+\end{equation}
+There are three cases.
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item All three balances are equal. Then each $v_k=2f(1)=2\eta$, and the sum is at most $12\eta$.
+\item Exactly two are equal. If the equal ones are drawn, then $v_k=d_{s+1}-d_s=m_s/64$. In the two other cases $v_k=\eta-d_s$. The sum is at most
+$\frac{m_s}{32}-\min(d_s-\eta,1)\le\frac{m_s}{32}-m_s+\eta$.
+\item All are different, with gaps $a,b\ge1$ between neighbours, so $s=a+b$. If the outer two are drawn, both approach the middle one, and $v_k=-d_a-d_b$. In the other cases one of the two approaches the third person and the other one leaves. This gives
+$v_k=d_{b+1}-d_s$ and $v_k=d_{a+1}-d_s$. None of the three is positive, and one of them is at most $-d_s/3$. Indeed, if $d_{b+1}\le d_s/2$ take the second. Otherwise $d_b\ge\frac{64}{65}d_{b+1}>d_s/3$, and we take the first.
+So the sum is at most $-\frac12\min(d_s/3,1)\le-\frac16m_s$.
+\end{itemize}
+
+\emph{Averaging.} Sum \eqref{jensen} over the $\binom n2$ pairs. The third persons contribute the sums \eqref{triple} over all triples. There are $\frac{n-2}3\binom n2$ triples. In each, $m_s$ is at least the average of $m$ over its three pairs, because $m$ is nondecreasing, and
+each pair is in $n-2$ triples. So the left side of \eqref{one} is at most
+\[
+ \frac{6\eta+4(n-2)\eta}{n}-\frac{n-2}{24\,n\binom n2}\sum_{i<j}m_{|x_i-x_j|}
+ \le6\eta-\frac1{24n^2}\sum_{i<j}m_{|x_i-x_j|} .\qedhere
+\]
+\end{proof}
+
+\paragraph{Size of one step.} If the two balances drawn are different, all changes $w$ and $v_k$ above are $\le0$, so $\Psi$ does not grow. In a tie $w\le3\eta$ and $v_k\le\max(2\eta,\frac1{64})$. So
+\begin{equation}\label{jump}
+ \Psi(x')-\Psi(x)\le1\quad\text{always}.
+\end{equation}
+
+\paragraph{From differences to balances.} Let $K=1+\lceil\log(1/\eta)/\log\frac{65}{64}\rceil$. Then $d_K\ge1$, so $d_s\ge1+\frac{s-K}{64}$ for $s\ge K$ and
+$f(s)\ge\frac1{128}(s-K)_+^2$ for all $s$, where $y_+=\max(y,0)$. In a run from zero the balances add up to zero, so $x_i=\frac1n\sum_j(x_i-x_j)$. The function $(|y|-K)_+^2$ is convex, so Jensen's inequality gives
+\begin{equation}\label{zero}
+ \sum_i(|x_i|-K)_+^2\le\frac1n\sum_{i,j}(|x_i-x_j|-K)_+^2\le\frac{128}n\sum_{i,j}f(|x_i-x_j|)=256\,\Psi(x).
+\end{equation}
+
+\section{Few people are far from balance}\label{levels}
+
+We now prove the upper bounds of Theorem~\ref{main}. Fix $\varepsilon$, let $n\le T\le\exp(n^{3-\varepsilon})$, and put
+\[
+ L=\log(n^3T),\qquad R=\Bigl\lceil\frac{1000}\varepsilon\Bigl(\log\log n+\Bigl(\frac L{\log n}\Bigr)^{1/3}\Bigr)\Bigr\rceil,\qquad b=\Bigl\lfloor\frac R2\Bigr\rfloor,\qquad u=R-b .
+\]
+Since $L/\log n=3+\log T/\log n\le4\log T/\log n$ and $1000\cdot4^{1/3}<1600$, we have $R\le\frac{1600}\varepsilon\LL(n,T)+1$. Note that $\LL(n,T)\ge1$. We bound the probability that greedy reaches $R$. We may fix any private tie-breaking bits independently of the draws, since the estimates are uniform in those choices. In what follows \emph{$n$ is large} in terms of $\varepsilon$, uniformly in $T$. Note that $L\le2n^{3-\varepsilon}$, so $R\to\infty$ and $R=o(n)$.
+Use Section~\ref{differences} with $\eta=R^{-64}$. Then $K=O(\log R)=o(R)$.
+
+Write $h_i=|x_i|$ for the height of $i$, and $N_j$ for the number of $i$ with $h_i\ge j$. Let $\tau$ be the first time at which some height is $R$, with $\tau=\infty$ if this never happens. Before $\tau$ all heights are at most $R-1$.
+
+\paragraph{A first bound.} For $s\le2R$ we have
+\begin{equation}\label{fm}
+ f(s)\le4R^2m_s .
+\end{equation}
+Indeed $f(s)\le sd_s$. If $d_s\le1$ this is at most $2Rm_s$. If $d_s>1$, then $m_s=1$ and $d_s\le1+\frac s{64}$, so $sd_s\le2R(1+\frac R{32})\le4R^2$.
+
+Let $t<\tau$ and suppose $\Psi>600nR^2\eta$. All pair distances are below $2R$. By \eqref{fm} the sum in \eqref{one} is at least $n\Psi/(4R^2)>150n^2\eta$, so the right side of \eqref{one} is negative. Lemma~\ref{excursion} for $F=\Psi$ with $\sigma=\tau$, $\lambda=a=1$, $B=600nR^2\eta=600nR^{-62}$ and $H=B+1+L$, together with \eqref{jump} and \eqref{zero}, shows that,
+except with probability $Te^{-L}=n^{-3}$,
+\begin{equation}\label{first}
+ \sum_i(h_i-K)_+^2\le256\Bigl(\frac{600n}{R^{62}}+1+L\Bigr)\qquad\text{for all }t\le\min(T,\tau).
+\end{equation}
+
+\begin{lemma}\label{few}
+Put $q_*=4L$ if $L<n^{1/10}$, and $q_*=2700L/R^2$ otherwise. For large $n$, with probability at least $1-(\log_2\log_2n+2)n^{-3}$, we have $N_b\le q_*$ for all $t\le\min(T,\tau)$.
+\end{lemma}
+\begin{proof}
+\emph{The case $L\ge n^{1/10}$.} Here $R\ge(n^{1/10}/\log n)^{1/3}$, so $R^{62}\ge600n$, because $62/30>1$. The right side of \eqref{first} is at most $300L$. As $b-K\ge R/3$, it follows that $N_b\le300L/(R/3)^2=q_*$.
+
+\emph{The case $L<n^{1/10}$.} Here $R=O(n^{1/30})$ with a constant depending on $\varepsilon$. By \eqref{first}, $N_{K+1}\le q_0:=n/R^3$, since $256\cdot600n/R^{62}$ and $256(1+L)$ are both at most $n/(2R^3)$. For $l\ge0$ let
+\[
+ q_{l+1}=\max\Bigl(\frac{16Rq_l^2}n,\,4L\Bigr).
+\]
+First set $\rho_l=16Rq_l/n$. Then $\rho_0=16/R^2\le\frac12$ and $\rho_{l+1}=\max(\rho_l^2,64RL/n)$. Here $64RL/n=O_\varepsilon(n^{-13/15})$, so induction gives $\rho_l\le\max(2^{-2^l},64RL/n)\le\frac12$ and $q_l\le n/2$ for every $l$.
+
+For each $l$ we claim that with probability at least $1-n^{-3}$ the bound $N_{K+1+l}\le q_l$ throughout $0\le t\le\min(T,\tau)$ implies $N_{K+2+l}\le q_{l+1}$ throughout the same interval.
+
+To see this put $j=K+1+l$, $q=q_l$ and
+\[
+ S=\sum_i(h_i-j)_+ .
+\]
+This is a sum of a convex function over the balances. A move that starts from different balances brings them closer together or exchanges them, so $S$ does not grow. A tie at $y$ replaces $y,y$ by $y+1,y-1$. Then $S$ grows only if $|y|=j$, and then by one. So $S$ grows only if both people drawn
+have height at least $j$. When $N_j\le q$ the probability of drawing two such people is $N_j(N_j-1)/(n(n-1))\le q^2/n^2$. If one of them has height $>j$ and the other one height $<j$, then $S$ falls by one. Before $\tau$ and while $N_j\le q$, at least $S/R$ people have height $>j$, and at least $n-q\ge n/2$ have height $<j$, so the probability of such a pair is at least $(S/R)(n/2)/\binom n2\ge S/(nR)$. If also $S>8Rq^2/n$, then, conditionally on the past,
+\[
+ \E\bigl[e^{S'-S}\bigr]\le1+(e-1)\frac{q^2}{n^2}-\bigl(1-e^{-1}\bigr)\frac S{nR}\le1,
+\]
+where $S'$ is the value after the step. Apply Lemma~\ref{excursion} to $S$ with $\lambda=a=1$, $B=8Rq^2/n$, $H=B+1+L$, and with $\sigma$ the first time at which $\tau$ is reached or $N_j>q$. Except with probability $n^{-3}$ we get $N_{j+1}\le S<8Rq^2/n+1+L\le q_{l+1}$ up to and including that stop or time $T$, whichever comes first. If $N_j\le q$ throughout $[0,\min(T,\tau)]$, this covers every required time.
+
+For $m=\lceil\log_2\log_2n\rceil$ we have $2^{-2^m}\le1/n$. Hence $\rho_m\le64RL/n$, giving $q_m\le4L$.
+Since $K=o(R)$ and $R\ge1000\log\log n$, the level $K+1+m$ is at most $b$, so $N_b\le q_m\le q_*$. A union bound over \eqref{first} and the $m\le\log_2\log_2n+1$ implications proves the claim.
+\end{proof}
+
+\section{A high balance needs a lot of energy}\label{energysec}
+
+\begin{lemma}\label{records}
+Let greedy run on any sequence of pairs, and let some height be $R\ge1$ for the first time at time $\tau$. Let $X_k$ be the sum of the $k$ largest balances, and $M_k$ its maximum over the times $t\le\tau$. Suppose some balance is $+R$ at time $\tau$. Then
+\begin{equation}\label{mk}
+ M_k\ge k(R-k+1)\qquad(1\le k\le\min(R,n)).
+\end{equation}
+In particular $R\le n-1$. If $0\le b\le R-2$ and $u=R-b$, then at some time $t\le\tau$
+\[
+ F:=\sum_i(h_i-b)_+^2\ge\frac{u^3}{32}.
+\]
+If some balance is $-R$ at time $\tau$, the bounds on $R$ and $F$ still hold.
+\end{lemma}
+\begin{proof}
+Put $M_0=0$. Then $M_1=R$. Let $1\le k<n$ and $M_k>0$, and look at the step in which $X_k$ first reaches $M_k$. The quantity $X_k$ is the maximum over sums on $k$-element subsets. With unequal balances, a subset gaining one contained the lower endpoint but excluded the higher one, so swapping it for the higher one would already have gained at least one. Thus $X_k$ cannot increase. A tie at $y$ increases $X_k$ only if the $k$-th and the $(k+1)$-st largest balance are both $y$, and then by one.
+So before this step $X_k=M_k-1$, $X_{k+1}=X_k+y$ and $X_{k-1}=X_k-y$. Therefore
+\[
+ M_{k+1}+M_{k-1}\ge X_{k+1}+X_{k-1}=2(M_k-1),\qquad\text{that is}\qquad M_{k+1}-M_k\ge M_k-M_{k-1}-2 .
+\]
+By induction $M_k-M_{k-1}\ge R-2(k-1)$, and summing up gives \eqref{mk}. The right side of \eqref{mk} is positive for $k\le R$, so the condition $M_k>0$ holds along the way. If $R\ge n$, then \eqref{mk} gives $M_n\ge n(R-n+1)>0$, although all balances sum to zero.
+
+For the energy let $k=\lfloor u/2\rfloor$. Since $u\ge2$, we have $u/4\le k\le u/2$. At a time $t\le\tau$ with $X_k=M_k$, let $I$ index the $k$ largest balances. Then
+$\sum_{i\in I}(h_i-b)_+\ge X_k-kb\ge k(u-k+1)>0$. By Cauchy--Schwarz,
+\[
+ F\ge\frac1k\Bigl(\sum_{i\in I}(h_i-b)_+\Bigr)^2
+ \ge k(u-k+1)^2\ge\frac u4\cdot\frac{u^2}4\ge\frac{u^3}{32}.
+\]
+For a hit at $-R$, change the sign of all balances. This is again a run of greedy, with other choices in ties.
+\end{proof}
+
+\begin{proof}[Proof of the upper bounds in Theorem~\ref{main}]
+Let $n$ be large and let $F$ be the energy of Lemma~\ref{records} for our $b$ and $u$. As before, $F$ grows only in a tie of two people with height at least $b$, and then by at most two. If one person drawn has height $>b$ and the other one height $<b$, then $F$ falls by at least one.
+Consider a time $t<\tau$ with $N_b\le q_*$ and $F>u^3/64$. All $(h_i-b)_+$ are less than $u$, so more than $F/u^2>u/64$ people have height $>b$. By the bounds below $q_*\le n/2$. With $z=n^{\varepsilon/12}$, conditionally on the past,
+\begin{equation}\label{energy}
+ \E\bigl[z^{F'-F}\bigr]\le1+(z^2-1)\frac{q_*^2}{n^2}-\bigl(1-z^{-1}\bigr)\frac u{64n}\le1 ,
+\end{equation}
+where $F'$ is the value after the step. The last inequality holds for large $n$ because $z^2q_*^2/(nu)\to0$. If $L<n^{1/10}$, this quantity is at most $16\,n^{\varepsilon/6+1/5-1}$. Otherwise $R\ge(L/\log n)^{1/3}$ gives $q_*\le2700L^{1/3}(\log n)^{2/3}=o(n)$, and
+\[
+ \frac{z^2q_*^2}{nu}=O\Bigl(n^{\varepsilon/6-1}L^{1/3}(\log n)^{5/3}\Bigr)=O\bigl(n^{-\varepsilon/6}(\log n)^{5/3}\bigr),
+\]
+as $L\le2n^{3-\varepsilon}$. Apply Lemma~\ref{excursion} to $F$ with $\lambda=\log z$, $a=2$, $B=u^3/64$, $H=u^3/32$, and with $\sigma$ the first time at which $\tau$ is reached or $N_b>q_*$. The probability that $F\ge u^3/32$ at some time up to $\min(T,\sigma)$ is at most
+\[
+ T\exp\Bigl(-\Bigl(\frac{u^3}{64}-2\Bigr)\frac{\varepsilon\log n}{12}\Bigr)\le T\exp\Bigl(-\frac{\varepsilon u^3\log n}{1536}\Bigr)\le Te^{-L}=n^{-3},
+\]
+because $u\ge R/2\ge\frac{500}\varepsilon(L/\log n)^{1/3}$. If $\tau\le T$ and $N_b\le q_*$ throughout $[0,\tau]$, then $\sigma=\tau$ and Lemma~\ref{records} gives the energy crossing by $\sigma$. With Lemma~\ref{few},
+\[
+ \Pro(D_T\ge R)=\Pro(\tau\le T)\le(\log_2\log_2n+3)\,n^{-3}\le n^{-2}.
+\]
+Since $D_T\le n-1$ always, $\E D_T\le R+n\cdot n^{-2}\le R+1\le(\frac{1600}\varepsilon+2)\LL(n,T)$. This proves the upper bounds in (a) for all large $n$. For the finitely many smaller $n$ in (b) use $D_T\le n-1$ and $\LL(n,T)\ge1$, and enlarge the constant.
+\end{proof}
+
+\section{No online rule does better}\label{lower}
+
+\begin{proof}[Proof of the lower bounds in Theorem~\ref{main}]
+Fix an online rule. Its private random bits are independent of the pairs, so we may argue for fixed bits. First take $n$ sufficiently large, uniformly in $n\le T\le\exp(n^3)$.
+
+\emph{The term $\log\log n$.} Let $k=\lfloor\frac12\log_2\log n\rfloor$ and $l=\lfloor n/k\rfloor$. Use the first $kl\le n$ rounds in $k$ phases of $l$ rounds. Put
+\[
+ a_0=n,\qquad a_{j+1}=\frac{a_j^2}{16kn},\qquad\text{so}\qquad a_j=n\,(16k)^{1-2^j}.
+\]
+For $j\le k$ we have $2^j\le\sqrt{\log n}$, so $(2^j-1)\log(16k)=o(\log n)$ and $a_j\ge n^{9/10}$ for large $n$. We show that after $j$ phases, with high probability, at least $a_j$ people have balance exactly $j$. This is true for $j=0$.
+Fix a history through phase $j<k$ with at least $a_j$ people at balance $j$. Let $A$ be the set of all people at this balance. Let $X$ count draw indices in phase $j+1$ whose two endpoints lie in $A$ and occur in no other draw of the phase. In each such pair one person has balance $j+1$ at the end of the phase, whatever the rule does. A given pair lies in $A$ with probability at least $a_j^2/(2n^2)$, and another pair avoids it with probability at least $1-\frac4n$. So, given the past,
+\[
+ \E X\ge l\cdot\frac{a_j^2}{2n^2}\Bigl(1-\frac4n\Bigr)^{l-1}\ge\frac n{2k}\cdot\frac{a_j^2}{2n^2}\cdot\frac12=2a_{j+1}
+\]
+for large $n$, since $(1-4/n)^{l-1}\ge1-4/k$. Replacing a draw can destroy its own contribution and at most two others, one per new endpoint. Reversing the replacement bounds gains as well. Thus revealing the independent draws successively gives a martingale of conditional expectations of $X$ with differences bounded by three. By Azuma's inequality $X<a_{j+1}$ has probability at most
+\[
+ \exp\Bigl(-\frac{a_{j+1}^2}{18\,l}\Bigr)\le\exp\Bigl(-\frac{k\,n^{4/5}}{18}\Bigr).
+\]
+Over all $k$ phases the failures add up to at most $1/(2n)$ for large $n$. So $D_T\ge k$ with probability at least $1-1/(2n)$.
+
+\emph{The term $(\log T/\log n)^{1/3}$.} Let $r=\lfloor(\log T/(16\log n))^{1/3}\rfloor$ and suppose $r\ge1$. As $\log T\le n^3$, we have $2r+2\le n$ for large $n$. Fix a pool of $2r+2$ people. Consider a block starting after round $t$ on a history with $D_t\le r$. As long as all balances are between $-r$ and $r$, two people of the pool have equal balances. If this pair is drawn,
+the sum of squares over the pool grows by two, whatever the rule does. The sum of squares is at most $(2r+2)r^2$ while all heights are at most $r$. Consequently $B=(r+1)r^2+1$ consecutive draws of equal pairs in the pool force an exit from $[-r,r]$. Until exit, specify one such pair using only the past. Its conditional probability is at least $n^{-2}$ at each step. Count all requests after exit as met. Thus on every history still below the target,
+\[
+ \Pro(D_{t+B}\ge r+1\mid\text{history through }t)\ge n^{-2B}.
+\]
+Since $2B\le6r^3$,
+\[
+ n^{-2B}\ge\exp(-6r^3\log n)\ge T^{-3/8}.
+\]
+Iterating the conditional bound over all full blocks gives
+\[
+ \Pro(D_T\le r)\le(1-T^{-3/8})^{\lfloor T/B\rfloor}\le\exp(-\lfloor T/B\rfloor\,T^{-3/8}).
+\]
+As $B\le3r^3\le\log T$, the exponent in absolute value is at least $T^{5/8}/(2\log T)\ge n^{5/8}/(2\log n)$ for large $n$, so this probability is at most $1/(2n)$. Outside the failure event $D_T\ge r+1>(\log T/(16\log n))^{1/3}\ge\frac13(\log T/\log n)^{1/3}$. If $r=0$, this bound is trivial, because $D_T\ge1$.
+
+For large $n$ we have $k\ge\frac{\log\log n}{2\log2}-1\ge\frac12\log\log n$. The maximum of two numbers is at least half their sum. So
+\[
+ D_T\ge\max(k,r+1)\ge\tfrac12\Bigl(\tfrac12\log\log n+\tfrac13\Bigl(\frac{\log T}{\log n}\Bigr)^{1/3}\Bigr)\ge\tfrac16\LL(n,T)
+\]
+with probability at least $1-1/n$, and $\E D_T\ge(1-\frac1n)\frac16\LL(n,T)\ge\frac17\LL(n,T)$. This proves the lower bounds in (a) for all large $n$. For the finitely many smaller $n$ in (b) use $D_T\ge1$ and $\LL(n,T)\le\log\log n+n$, and decrease the constant.
+\end{proof}
+
+\paragraph{Acknowledgements.} OpenAI's GPT-6.3 Astra found the proofs and wrote the Lean proofs. Anthropic's Claude Opus 5.6 wrote the paper and the last Lean files, which state the results and pass to randomized rules and to all $n\ge3$. The author ran the project and takes responsibility for the paper. No mathematician has refereed it yet.
+
+\small
+\raggedright
+\begin{thebibliography}{9}
+\setlength{\itemsep}{0pt}
+\bibitem{ajtai} M. Ajtai, J. Aspnes, M. Naor, Y. Rabani, L. J. Schulman and O. Waarts, Fairness in scheduling, \emph{J. Algorithms} 29 (1998), 306--357. Cited here as reported in \cite{bansal} and \cite{wengiel}.
+\bibitem{bansal} N. Bansal, M. Prabhu, S. Singla and S. M. Sundaram, The cube-root phenomenon in online carpooling, \href{https://arxiv.org/abs/2609.21348v1}{arXiv:2609.21348v1}, 18 September 2026.
+\bibitem{lei} Y. Lei, Online carpooling against an oblivious adversary, \href{https://arxiv.org/abs/2611.00388v1}{arXiv:2611.00388v1}, 30 October 2026.
+\bibitem{wengiel} N. Wengiel, Online discrepancy of sparse random vectors over long horizons, \href{https://arxiv.org/abs/2610.34410v1}{arXiv:2610.34410v1}, 25 October 2026.
+\end{thebibliography}
+\end{document}
